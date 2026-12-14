@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIBB F1 Christmas GP</title>
+<style>
+body { margin:0; overflow:hidden; background:#071426; font-family:Arial; }
+#info { position:fixed; top:15px; left:15px; color:white; font-size:18px; z-index:2; }
+#help { position:fixed; bottom:15px; left:15px; color:white; z-index:2; }
+</style>
+</head>
+<body>
+<div id="info">🎄 TIBB F1 CHRISTMAS GP</div>
+<div id="help">WASD of pijltjes = rijden en sturen</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bc9e8);
+scene.fog = new THREE.Fog(0x9bc9e8, 35, 110);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x426044,2));
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(20,30,10);
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+ new THREE.PlaneGeometry(200,200),
+ new THREE.MeshStandardMaterial({color:0xe8f5ff})
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-0.15;
+scene.add(ground);
+
+// Racebaan
+const road = new THREE.Mesh(
+ new THREE.RingGeometry(13,23,128),
+ new THREE.MeshStandardMaterial({color:0x252a32,side:THREE.DoubleSide})
+);
+road.rotation.x=-Math.PI/2;
+road.position.y=0;
+scene.add(road);
+
+// Binnen- en buitenrand
+for (const radius of [13,23]) {
+ const edge = new THREE.Mesh(
+  new THREE.TorusGeometry(radius,0.22,8,128),
+  new THREE.MeshStandardMaterial({color:0xff3030})
+ );
+ edge.rotation.x=Math.PI/2;
+ edge.position.y=0.15;
+ scene.add(edge);
+}
+
+// Kerstbomen
+for(let i=0;i<36;i++){
+ const a=i/36*Math.PI*2;
+ const r=i%2===0?29:9;
+ const x=Math.cos(a)*r, z=Math.sin(a)*r;
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.18,.25,1,8),
+  new THREE.MeshStandardMaterial({color:0x704323})
+ );
+ trunk.position.set(x,.5,z); scene.add(trunk);
+ for(let j=0;j<3;j++){
+  const cone=new THREE.Mesh(
+   new THREE.ConeGeometry(1.2-j*.22,1.7,8),
+   new THREE.MeshStandardMaterial({color:0x087a43})
+  );
+  cone.position.set(x,1.4+j*.75,z); scene.add(cone);
+ }
+ const star=new THREE.Mesh(
+  new THREE.SphereGeometry(.22,8,8),
+  new THREE.MeshStandardMaterial({color:0xffd700,emissive:0x997700})
+ );
+ star.position.set(x,3.8,z); scene.add(star);
+}
+
+// F1-auto
+const car=new THREE.Group();
+const red=new THREE.MeshStandardMaterial({color:0xd50020,metalness:.3,roughness:.3});
+const black=new THREE.MeshStandardMaterial({color:0x111111});
+const white=new THREE.MeshStandardMaterial({color:0xffffff});
+
+function part(geometry,material,x,y,z){
+ const m=new THREE.Mesh(geometry,material);
+ m.position.set(x,y,z); car.add(m); return m;
+}
+part(new THREE.BoxGeometry(1.5,.35,3.2),red,0,.55,0);
+part(new THREE.BoxGeometry(1,.35,1.1),white,0,.75,-.3);
+part(new THREE.BoxGeometry(.8,.3,.8),black,0,.95,-.25);
+part(new THREE.BoxGeometry(2.2,.12,.35),red,0,.55,1.8);
+part(new THREE.BoxGeometry(1.8,.15,.3),red,0,.5,-1.7);
+for(const x of [-.9,.9]){
+ for(const z of [-1,1]){
+  const wheel=part(new THREE.CylinderGeometry(.38,.38,.25,16),black,x,.38,z);
+  wheel.rotation.z=Math.PI/2;
+ }
+}
+scene.add(car);
+
+let angle=0, lane=18, speed=0;
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+function animate(){
+ requestAnimationFrame(animate);
+ if(keys['arrowup']||keys['w']) speed=Math.min(speed+.012,.32);
+ else speed*=.985;
+ if(keys['arrowdown']||keys['s']) speed=Math.max(speed-.02,-.12);
+ if(keys['arrowleft']||keys['a']) lane=Math.min(21,lane+.12);
+ if(keys['arrowright']||keys['d']) lane=Math.max(15,lane-.12);
+
+ angle+=speed/18;
+ car.position.set(Math.cos(angle)*lane,.2,Math.sin(angle)*lane);
+ car.rotation.y=-angle-Math.PI/2;
+
+ const behind=new THREE.Vector3(
+  car.position.x-Math.cos(angle)*7,
+  4.5,
+  car.position.z-Math.sin(angle)*7
+ );
+ camera.position.lerp(behind,.12);
+ camera.lookAt(car.position.x,1,car.position.z);
+
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
