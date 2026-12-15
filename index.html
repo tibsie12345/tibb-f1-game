@@ -4,146 +4,424 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TIBB F1 Christmas GP</title>
+<title>TIBB F1 RACING GP – NEXT GEN</title>
 <style>
-body { margin:0; overflow:hidden; background:#071426; font-family:Arial; }
-#info { position:fixed; top:15px; left:15px; color:white; font-size:18px; z-index:2; }
-#help { position:fixed; bottom:15px; left:15px; color:white; z-index:2; }
+*{box-sizing:border-box}
+body{margin:0;background:#080d16;color:white;font-family:Arial,sans-serif}
+header{height:65px;background:#101827;display:flex;align-items:center;
+justify-content:space-between;padding:0 25px;border-bottom:2px solid #e52b36}
+.logo{font-size:23px;font-weight:900;font-style:italic}
+.logo span{color:#ed303b}
+button,select{cursor:pointer;border:0;border-radius:6px;padding:13px 18px;
+font-weight:bold;background:#e52b36;color:white}
+button:hover{background:#ff4652}
+button.secondary{background:#273449}
+.page{max-width:1200px;margin:auto;padding:25px}
+h1{font-size:38px;margin:12px 0}
+h2{margin-top:30px}
+.sub{color:#9eabc0}
+.panel{background:#141e2e;border:1px solid #2b3a50;border-radius:12px;padding:20px;margin:18px 0}
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px}
+.track{background:#202d40;padding:17px;border-radius:9px;cursor:pointer;border:2px solid transparent}
+.track:hover,.track.selected{border-color:#ed303b;background:#293950}
+.track strong{display:block;font-size:18px;margin-bottom:8px}
+.track small{color:#aab8ca}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+#game{display:none;position:fixed;inset:0;background:#05080d;z-index:5}
+#game canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:15px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start}
+.hudbox{background:#101827dd;padding:12px 18px;border-radius:8px;font-weight:bold}
+#speed{font-size:30px;color:#ff3b48}
+#message{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+background:#101827dd;padding:20px 30px;border-radius:12px;text-align:center;display:none}
+#exit{position:absolute;right:18px;bottom:18px}
+#help{position:absolute;left:18px;bottom:18px;background:#101827dd;padding:12px;border-radius:8px;font-size:13px}
+@media(max-width:600px){h1{font-size:29px}.page{padding:15px}}
 </style>
 </head>
 <body>
-<div id="info">🎄 TIBB F1 CHRISTMAS GP</div>
-<div id="help">WASD of pijltjes = rijden en sturen</div>
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
-</script>
-<script type="module">
-import * as THREE from 'three';
+<header>
+ <div class="logo">TIBB <span>F1 RACING GP</span></div>
+ <div>DRIVER: TIBB</div>
+</header>
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bc9e8);
-scene.fog = new THREE.Fog(0x9bc9e8, 35, 110);
+<main class="page" id="menu">
+ <p class="sub">NEXT GENERATION RACING EXPERIENCE</p>
+ <h1>WELCOME TO THE GRID.</h1>
+ <p class="sub">Start je race. Kies je circuit. Word kampioen.</p>
 
-const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 300);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-document.body.appendChild(renderer.domElement);
+ <section class="panel">
+  <h2>SELECT CIRCUIT</h2>
+  <div class="tracks" id="tracks"></div>
+ </section>
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x426044,2));
-const sun = new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(20,30,10);
-scene.add(sun);
+ <section class="panel">
+  <h2>YOUR GARAGE</h2>
+  <p class="sub">Kies de kleur van jouw raceauto.</p>
+  <select id="paint">
+   <option value="#f2c400">TIBB Yellow</option>
+   <option value="#e52b36">Racing Red</option>
+   <option value="#1685ff">Electric Blue</option>
+   <option value="#eeeeee">Pure White</option>
+   <option value="#18c878">Neon Green</option>
+   <option value="#a34bff">Purple Storm</option>
+  </select>
+  <p>FRIEND CODE: <strong style="color:#ff4652">TIBB</strong></p>
+  <p class="sub">De vriendencode is zichtbaar; online multiplayer vereist nog een aparte multiplayer-server.</p>
+ </section>
 
-const ground = new THREE.Mesh(
- new THREE.PlaneGeometry(200,200),
- new THREE.MeshStandardMaterial({color:0xe8f5ff})
-);
-ground.rotation.x=-Math.PI/2;
-ground.position.y=-0.15;
-scene.add(ground);
+ <section class="panel">
+  <h2>RACE SETTINGS</h2>
+  <label>Aantal ronden: </label>
+  <select id="laps">
+   <option>3</option><option selected>5</option><option>10</option>
+  </select>
+  <div class="actions">
+   <button onclick="startRace()">START RACE</button>
+   <button class="secondary" onclick="showGarage()">GARAGE</button>
+  </div>
+ </section>
+ <p class="sub">TIBB F1 RACING GP – YOUR RACE. YOUR RULES.</p>
+</main>
 
-// Racebaan
-const road = new THREE.Mesh(
- new THREE.RingGeometry(13,23,128),
- new THREE.MeshStandardMaterial({color:0x252a32,side:THREE.DoubleSide})
-);
-road.rotation.x=-Math.PI/2;
-road.position.y=0;
-scene.add(road);
+<div id="game">
+ <div id="hud">
+  <div class="hudbox">POSITION <span id="position">1</span><br>
+   LAP <span id="lap">1 / 5</span></div>
+  <div class="hudbox"><span id="speed">0</span> KM/H<br>
+   <span id="circuit">MONACO</span></div>
+ </div>
+ <div id="help">W / ↑ = GAS &nbsp; S / ↓ = REMMEN<br>
+ A / ← = LINKS &nbsp; D / → = RECHTS<br>
+ SPACE = REMMEN</div>
+ <div id="message"></div>
+ <button id="exit" onclick="endRace()">EXIT RACE</button>
+</div>
 
-// Binnen- en buitenrand
-for (const radius of [13,23]) {
- const edge = new THREE.Mesh(
-  new THREE.TorusGeometry(radius,0.22,8,128),
-  new THREE.MeshStandardMaterial({color:0xff3030})
- );
- edge.rotation.x=Math.PI/2;
- edge.position.y=0.15;
- scene.add(edge);
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+<script>
+const circuitNames = [
+ "Monaco","Monza","Spa-Francorchamps",
+ "Silverstone","Zandvoort","Suzuka"
+];
+
+let selectedTrack = "Monaco";
+const trackBox = document.getElementById("tracks");
+
+circuitNames.forEach((name,i)=>{
+ const el=document.createElement("div");
+ el.className="track"+(i===0?" selected":"");
+ el.innerHTML="<strong>"+name+"</strong><small> GRAND PRIX CIRCUIT</small>";
+ el.onclick=()=>{
+  selectedTrack=name;
+  document.querySelectorAll(".track").forEach(x=>x.classList.remove("selected"));
+  el.classList.add("selected");
+ };
+ trackBox.appendChild(el);
+});
+
+function showGarage(){
+ document.querySelector(".panel:nth-of-type(2)").scrollIntoView({behavior:"smooth"});
 }
 
-// Kerstbomen
-for(let i=0;i<36;i++){
- const a=i/36*Math.PI*2;
- const r=i%2===0?29:9;
- const x=Math.cos(a)*r, z=Math.sin(a)*r;
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.18,.25,1,8),
-  new THREE.MeshStandardMaterial({color:0x704323})
- );
- trunk.position.set(x,.5,z); scene.add(trunk);
- for(let j=0;j<3;j++){
-  const cone=new THREE.Mesh(
-   new THREE.ConeGeometry(1.2-j*.22,1.7,8),
-   new THREE.MeshStandardMaterial({color:0x087a43})
-  );
-  cone.position.set(x,1.4+j*.75,z); scene.add(cone);
+let scene,camera,renderer,car,clock;
+let running=false, speed=0, steering=0, distance=0;
+let keys={};
+let trackPoints=[], trackLength=0, carProgress=0;
+let bots=[];
+let totalLaps=5,currentLap=1;
+let carGroup;
+let roadWidth=15;
+
+function makeTrack(name){
+ const points=[];
+ const count=240;
+ let a= name==="Monaco"?1.0:
+        name==="Monza"?1.25:
+        name==="Spa-Francorchamps"?1.55:
+        name==="Silverstone"?1.35:
+        name==="Zandvoort"?1.15:1.4;
+ const radiusX= name==="Monaco"?95:
+               name==="Monza"?120:
+               name==="Spa-Francorchamps"?145:
+               name==="Silverstone"?125:
+               name==="Zandvoort"?100:115;
+ const radiusZ= name==="Monaco"?65:
+               name==="Monza"?75:
+               name==="Spa-Francorchamps"?90:
+               name==="Silverstone"?85:
+               name==="Zandvoort"?75:90;
+ for(let i=0;i<count;i++){
+  const t=i/count*Math.PI*2;
+  let x=Math.cos(t)*radiusX;
+  let z=Math.sin(t)*radiusZ;
+  x+=Math.sin(t*3)*radiusX*.10*a;
+  z+=Math.sin(t*4)*radiusZ*.07*a;
+  if(name==="Monaco"){x+=Math.sin(t*7)*8;z+=Math.cos(t*5)*5}
+  if(name==="Spa-Francorchamps"){x+=Math.sin(t*2)*22;z+=Math.cos(t*3)*12}
+  if(name==="Suzuka"){x+=Math.sin(t*5)*20;z+=Math.cos(t*2)*13}
+  points.push(new THREE.Vector3(x,0,z));
  }
- const star=new THREE.Mesh(
-  new THREE.SphereGeometry(.22,8,8),
-  new THREE.MeshStandardMaterial({color:0xffd700,emissive:0x997700})
- );
- star.position.set(x,3.8,z); scene.add(star);
+ return points;
 }
 
-// F1-auto
-const car=new THREE.Group();
-const red=new THREE.MeshStandardMaterial({color:0xd50020,metalness:.3,roughness:.3});
-const black=new THREE.MeshStandardMaterial({color:0x111111});
-const white=new THREE.MeshStandardMaterial({color:0xffffff});
-
-function part(geometry,material,x,y,z){
- const m=new THREE.Mesh(geometry,material);
- m.position.set(x,y,z); car.add(m); return m;
-}
-part(new THREE.BoxGeometry(1.5,.35,3.2),red,0,.55,0);
-part(new THREE.BoxGeometry(1,.35,1.1),white,0,.75,-.3);
-part(new THREE.BoxGeometry(.8,.3,.8),black,0,.95,-.25);
-part(new THREE.BoxGeometry(2.2,.12,.35),red,0,.55,1.8);
-part(new THREE.BoxGeometry(1.8,.15,.3),red,0,.5,-1.7);
-for(const x of [-.9,.9]){
- for(const z of [-1,1]){
-  const wheel=part(new THREE.CylinderGeometry(.38,.38,.25,16),black,x,.38,z);
-  wheel.rotation.z=Math.PI/2;
+function createRoad(points){
+ const curve=new THREE.CatmullRomCurve3(points,true);
+ const divisions=600;
+ const verts=[],indices=[],uv=[];
+ for(let i=0;i<=divisions;i++){
+  const t=i/divisions;
+  const p=curve.getPointAt(t);
+  const tangent=curve.getTangentAt(t).normalize();
+  const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+  for(let j=0;j<2;j++){
+   const offset=(j===0?-roadWidth/2:roadWidth/2);
+   const v=p.clone().add(side.multiplyScalar(offset));
+   verts.push(v.x,.08,v.z);
+   uv.push(j,i/divisions*20);
+  }
  }
-}
-scene.add(car);
+ for(let i=0;i<divisions;i++){
+  const n=i*2;
+  indices.push(n,n+1,n+2,n+1,n+3,n+2);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
+ geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ const road=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x30343a,roughness:.9,side:THREE.DoubleSide}));
+ scene.add(road);
 
-let angle=0, lane=18, speed=0;
-const keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+ // Witte rand en rood-witte kerbstones
+ for(let side of [-1,1]){
+  const edge=[];
+  for(let i=0;i<=divisions;i++){
+   const p=curve.getPointAt(i/divisions);
+   const tangent=curve.getTangentAt(i/divisions);
+   const normal=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+   edge.push(p.clone().add(normal.multiplyScalar(side*(roadWidth/2+1.1))));
+  }
+  const edgeGeo=new THREE.BufferGeometry().setFromPoints(edge);
+  scene.add(new THREE.Line(edgeGeo,new THREE.LineBasicMaterial({color:0xffffff})));
+ }
+ // Streepjes midden op de baan
+ for(let i=0;i<divisions;i+=8){
+  const p=curve.getPointAt(i/divisions);
+  const tangent=curve.getTangentAt(i/divisions);
+  const dash=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,2.2),
+   new THREE.MeshBasicMaterial({color:0xffffff}));
+  dash.position.set(p.x,.16,p.z);
+  dash.rotation.y=Math.atan2(tangent.x,tangent.z);
+  scene.add(dash);
+ }
+ return curve;
+}
+
+function buildCar(color){
+ const group=new THREE.Group();
+ const paint=new THREE.MeshStandardMaterial({color,metalness:.45,roughness:.3});
+ const black=new THREE.MeshStandardMaterial({color:0x11151c,roughness:.6});
+ const carbon=new THREE.MeshStandardMaterial({color:0x252a30,metalness:.25});
+ function block(w,h,d,mat,x,y,z){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);group.add(m);return m;
+ }
+ // Body and nose
+ block(3.1,.42,4.7,paint,0,.7,0);
+ block(1.0,.25,3.8,paint,0,.75,-3.3);
+ block(1.5,.22,1.0,paint,0,.82,-5.2);
+ // Side pods
+ block(1.0,.65,2.2,paint,-2,.7,-.1);
+ block(1.0,.65,2.2,paint,2,.7,-.1);
+ // Cockpit and headrest
+ block(1.35,.35,1.4,black,0,1.0,-.2);
+ block(.55,.35,.9,black,0,1.12,-.1);
+ // Front and rear wings
+ block(5.2,.18,.55,carbon,0,.55,-5.5);
+ block(4.5,.22,.65,carbon,0,1.25,2.5);
+ block(.3,.9,.3,carbon,-2.1,1.05,2.5);
+ block(.3,.9,.3,carbon,2.1,1.05,2.5);
+ // Tyres
+ for(let x of [-1.85,1.85]){
+  for(let z of [-3.4,2.0]){
+   const wheel=new THREE.Mesh(
+    new THREE.CylinderGeometry(.75,.75,.55,24),
+    new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.9})
+   );
+   wheel.rotation.z=Math.PI/2;
+   wheel.position.set(x,.65,z);group.add(wheel);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.57,16),
+    new THREE.MeshStandardMaterial({color:0x777777,metalness:.8}));
+   hub.rotation.z=Math.PI/2;hub.position.set(x,.65,z);group.add(hub);
+  }
+ }
+ // Rear light
+ block(.45,.16,.15,new THREE.MeshBasicMaterial({color:0xff1111}),0,.65,2.85);
+ return group;
+}
+
+function createWorld(){
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x87b9df);
+ scene.fog=new THREE.Fog(0x87b9df,180,520);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ document.getElementById("game").appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xc8e4ff,0x40502c,2));
+ const sun=new THREE.DirectionalLight(0xffffff,2.2);
+ sun.position.set(-80,140,60);sun.castShadow=true;scene.add(sun);
+
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),
+  new THREE.MeshStandardMaterial({color:0x347a43}));
+ ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+
+ const points=makeTrack(selectedTrack);
+ const curve=createRoad(points);
+ trackPoints=points;trackLength=curve.getLength();
+ carProgress=0;
+ car=buildCar(document.getElementById("paint").value);
+ scene.add(car);
+ carGroup=car;
+
+ // Bomen langs de baan
+ for(let i=0;i<130;i++){
+  const p=curve.getPointAt((i/130+.003)%1);
+  const tangent=curve.getTangentAt((i/130+.003)%1);
+  const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+  for(let s of [-1,1]){
+   const pos=p.clone().add(side.multiplyScalar(s*(18+Math.random()*18)));
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,4,7),
+    new THREE.MeshStandardMaterial({color:0x60432b}));
+   trunk.position.set(pos.x,2,pos.z);scene.add(trunk);
+   const leaves=new THREE.Mesh(new THREE.ConeGeometry(3,8,7),
+    new THREE.MeshStandardMaterial({color:0x155c2b}));
+   leaves.position.set(pos.x,7,pos.z);scene.add(leaves);
+  }
+ }
+ // Startlijn
+ const start=new THREE.Mesh(new THREE.BoxGeometry(roadWidth,.04,2),
+  new THREE.MeshBasicMaterial({color:0xffffff}));
+ const startP=curve.getPointAt(0);
+ start.position.set(startP.x,.17,startP.z);
+ start.rotation.y=Math.atan2(curve.getTangentAt(0).x,curve.getTangentAt(0).z);
+ scene.add(start);
+
+ // Andere raceauto's
+ bots=[];
+ for(let i=0;i<5;i++){
+  const bot=buildCar([0xe52b36,0x1685ff,0xffffff,0x18c878,0xa34bff][i]);
+  scene.add(bot);
+  bots.push({mesh:bot,progress:(.03+i*.035)%1,speed:.00008+Math.random()*.000025});
+ }
+ clock=new THREE.Clock();
+}
+
+function updateCar(dt){
+ const curve=new THREE.CatmullRomCurve3(trackPoints,true);
+ const throttle=keys["ArrowUp"]||keys["w"]||keys["W"];
+ const brake=keys["ArrowDown"]||keys["s"]||keys["S"]||keys[" "];
+ const left=keys["ArrowLeft"]||keys["a"]||keys["A"];
+ const right=keys["ArrowRight"]||keys["d"]||keys["D"];
+
+ if(throttle)speed+=55*dt;
+ else speed-=20*dt;
+ if(brake)speed-=100*dt;
+ speed=Math.max(0,Math.min(310,speed));
+
+ const steer=(left?-1:0)+(right?1:0);
+ steering+=(steer-steering)*Math.min(1,dt*5);
+ carProgress=(carProgress+speed*dt/trackLength*.22)%1;
+
+ const p=curve.getPointAt(carProgress);
+ const tangent=curve.getTangentAt(carProgress).normalize();
+ const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+
+ const drift=steering*Math.min(speed/100,1)*5;
+ p.add(side.multiplyScalar(drift));
+ car.position.set(p.x,.05,p.z);
+ car.rotation.y=Math.atan2(tangent.x,tangent.z)-steering*.16;
+
+ // Chase camera
+ const behind=new THREE.Vector3(-tangent.x,0,-tangent.z);
+ const camPos=p.clone().add(behind.multiplyScalar(13+speed*.025));
+ camPos.y=6+speed*.012;
+ camera.position.lerp(camPos,1-Math.pow(.001,dt));
+ const look=p.clone().add(tangent.multiplyScalar(8));
+ look.y+=1.5;
+ camera.lookAt(look);
+
+ // Lap counter
+ const lap=Math.floor((distance+speed*dt)/trackLength)+1;
+ distance+=speed*dt*.22;
+ currentLap=Math.min(totalLaps,Math.floor(distance/trackLength)+1);
+ document.getElementById("lap").textContent=currentLap+" / "+totalLaps;
+ document.getElementById("speed").textContent=Math.round(speed);
+
+ bots.forEach(bot=>{
+  bot.progress=(bot.progress+bot.speed*dt*60)%1;
+  const bp=curve.getPointAt(bot.progress);
+  const bt=curve.getTangentAt(bot.progress);
+  bot.mesh.position.set(bp.x,.05,bp.z);
+  bot.mesh.rotation.y=Math.atan2(bt.x,bt.z);
+ });
+}
 
 function animate(){
+ if(!running)return;
  requestAnimationFrame(animate);
- if(keys['arrowup']||keys['w']) speed=Math.min(speed+.012,.32);
- else speed*=.985;
- if(keys['arrowdown']||keys['s']) speed=Math.max(speed-.02,-.12);
- if(keys['arrowleft']||keys['a']) lane=Math.min(21,lane+.12);
- if(keys['arrowright']||keys['d']) lane=Math.max(15,lane-.12);
-
- angle+=speed/18;
- car.position.set(Math.cos(angle)*lane,.2,Math.sin(angle)*lane);
- car.rotation.y=-angle-Math.PI/2;
-
- const behind=new THREE.Vector3(
-  car.position.x-Math.cos(angle)*7,
-  4.5,
-  car.position.z-Math.sin(angle)*7
- );
- camera.position.lerp(behind,.12);
- camera.lookAt(car.position.x,1,car.position.z);
-
+ const dt=Math.min(clock.getDelta(),.04);
+ updateCar(dt);
  renderer.render(scene,camera);
+ if(currentLap>totalLaps){
+  document.getElementById("message").style.display="block";
+  document.getElementById("message").innerHTML="<h2>RACE FINISHED!</h2><p>Goed gereden, TIBB!</p><button onclick='endRace()'>TERUG NAAR MENU</button>";
+  running=false;
+ }
 }
-animate();
 
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
+function startRace(){
+ totalLaps=Number(document.getElementById("laps").value);
+ currentLap=1;distance=0;speed=0;steering=0;
+ document.getElementById("circuit").textContent=selectedTrack.toUpperCase();
+ document.getElementById("position").textContent="1";
+ document.getElementById("menu").style.display="none";
+ document.getElementById("game").style.display="block";
+ document.getElementById("message").style.display="none";
+ createWorld();
+ running=true;
+ animate();
+}
+
+function endRace(){
+ running=false;
+ const game=document.getElementById("game");
+ if(renderer){
+  renderer.dispose();
+  game.innerHTML='<div id="hud"><div class="hudbox">POSITION <span id="position">1</span><br>LAP <span id="lap">1 / 5</span></div><div class="hudbox"><span id="speed">0</span> KM/H<br><span id="circuit">MONACO</span></div></div><div id="help">W / ↑ = GAS &nbsp; S / ↓ = REMMEN<br>A / ← = LINKS &nbsp; D / → = RECHTS<br>SPACE = REMMEN</div><div id="message"></div><button id="exit" onclick="endRace()">EXIT RACE</button>';
+ }
+ game.style.display="none";
+ document.getElementById("menu").style.display="block";
+}
+
+window.addEventListener("keydown",e=>{
+ keys[e.key]=true;
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+});
+window.addEventListener("keyup",e=>keys[e.key]=false);
+window.addEventListener("resize",()=>{
+ if(camera&&renderer){
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+ }
 });
 </script>
 </body>
 </html>
+
+
+ 
